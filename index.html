@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>КАДР // Авторский киноклуб</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="logo"><span class="dot"></span>КАДР // АРХИВ</div>
+  <div class="header-actions">
+    <button class="btn-pill btn-accent" onclick="openFormModal()">+ Добавить фильм</button>
+    <button id="theme-btn" class="btn-pill" onclick="toggleTheme()">● НОЧНОЙ СЕАНС</button>
+  </div>
+</header>
+
+<main class="container">
+  <div class="hero">
+    <h1>Личная <em>коллекция</em><br>кинематографа</h1>
+    <p class="sub">Субъективный список картин, которые остаются в памяти надолго. Добавляйте любые жанры и выбирайте кино на вечер.</p>
+  </div>
+
+  <!-- Статистика и случайный выбор -->
+  <div class="stats-bar">
+    <div class="stats-info">
+      <span>В АРХИВЕ: <strong id="stat-total">0</strong></span>
+      <span>СРЕДНЯЯ ОЦЕНКА: <strong id="stat-avg">0.0</strong></span>
+      <span>В ЗАКЛАДКАХ: <strong id="stat-saved">0</strong></span>
+    </div>
+    <button class="random-btn" onclick="pickRandomMovie()">🎲 СЛУЧАЙНЫЙ ФИЛЬМ</button>
+  </div>
+
+  <div class="controls">
+    <div class="filters" id="filters-container"></div>
+
+    <div class="search-sort-group">
+      <select id="sort-select" class="sort-select" onchange="renderMovies()">
+        <option value="default">По порядку</option>
+        <option value="score-desc">★ Сначала лучшие</option>
+        <option value="year-desc">Сначала новые</option>
+        <option value="year-asc">Сначала старые</option>
+      </select>
+      <input type="text" id="search-input" class="search-input" placeholder="Поиск по названию или режиссёру..." oninput="filterMovies()">
+    </div>
+  </div>
+
+  <div class="grid" id="movies-grid"></div>
+  <div id="empty-msg" class="empty-msg">По вашему запросу в архиве ничего не найдено.</div>
+</main>
+
+<footer>
+  <div>КАДР // АРХИВ • 2026</div>
+  <div class="backup-actions">
+    <button class="backup-btn" onclick="exportArchive()">↓ Скачать копию (.json)</button>
+    <button class="backup-btn" onclick="document.getElementById('import-file').click()">↑ Загрузить копию</button>
+    <input type="file" id="import-file" accept=".json" style="display:none" onchange="importArchive(event)">
+  </div>
+</footer>
+
+<!-- Окно просмотра фильма -->
+<div class="modal-overlay" id="movie-modal" onclick="if(event.target===this) closeModal('movie-modal')">
+  <div class="modal-box">
+    <button class="close-modal" onclick="closeModal('movie-modal')">×</button>
+    <div class="modal-poster"><img id="m-img" src="" alt="Постер"></div>
+    <div class="modal-content">
+      <div>
+        <div class="dir" id="m-dir"></div>
+        <h2 id="m-title" style="font-size: 1.7rem;"></h2>
+        <blockquote class="modal-quote" id="m-quote"></blockquote>
+        <p class="desc" id="m-desc" style="border:none; padding:0;"></p>
+      </div>
+      <div class="modal-btns">
+        <button id="m-edit-btn" class="edit-modal-btn">✎ РЕДАКТИРОВАТЬ</button>
+        <button id="m-delete-btn" class="delete-modal-btn">✕ УДАЛИТЬ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Окно добавления и редактирования -->
+<div class="modal-overlay" id="form-modal" onclick="if(event.target===this) closeModal('form-modal')">
+  <div class="form-box">
+    <button class="close-modal" onclick="closeModal('form-modal')">×</button>
+    <h2 id="form-heading" style="margin-bottom: 16px;">Новая картина в архив</h2>
+    <form onsubmit="saveMovieForm(event)">
+      <input type="hidden" id="f-id" value="">
+      <div class="form-group">
+        <label>НАЗВАНИЕ ФИЛЬМА *</label>
+        <input type="text" id="f-title" required placeholder="Например: Бегущий по лезвию 2049">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>РЕЖИССЁР *</label>
+          <input type="text" id="f-dir" required placeholder="Дени Вильнёв">
+        </div>
+        <div class="form-group">
+          <label>ГОД ВЫХОДА *</label>
+          <input type="number" id="f-year" required value="2024">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>ЖАНРЫ (через запятую) *</label>
+          <input type="text" id="f-genre" required placeholder="Фантастика, Киберпанк">
+        </div>
+        <div class="form-group">
+          <label>ВАША ОЦЕНКА (1–10)</label>
+          <input type="number" id="f-score" step="0.1" min="1" max="10" value="8.5">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>ЗАПОМИНАЮЩАЯСЯ ЦИТАТА (необязательно)</label>
+        <input type="text" id="f-quote" placeholder="Фраза из фильма...">
+      </div>
+      <div class="form-group">
+        <label>ПОСТЕР: ВЫБРАТЬ ФАЙЛ С КОМПЬЮТЕРА</label>
+        <input type="file" id="f-file" accept="image/*" onchange="handleFileSelect(event)">
+      </div>
+      <div class="form-group">
+        <label>ИЛИ ВСТАВИТЬ ПРЯМУЮ ССЫЛКУ НА КАРТИНКУ</label>
+        <input type="text" id="f-img" placeholder="https://..." oninput="previewUrl(this.value)">
+        <img id="f-preview" class="preview-box" src="" alt="Предпросмотр">
+      </div>
+      <div class="form-group">
+        <label>КРАТКОЕ ОПИСАНИЕ *</label>
+        <textarea id="f-desc" rows="2" required placeholder="О чём этот фильм..."></textarea>
+      </div>
+      <button type="submit" id="form-submit-btn" class="action-btn">+ СОХРАНИТЬ В АРХИВ</button>
+    </form>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
